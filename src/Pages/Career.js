@@ -1,7 +1,18 @@
 import React, { useState } from "react";
 
-// Applications are emailed to this address by FormSubmit
-const ADMIN_EMAIL = " parishishtconstruction@gmail.com";
+// Paste your Google Apps Script web app URL here (it ends with /exec)
+const SCRIPT_URL =
+  "https://script.google.com/macros/s/AKfycbwpMtixa1pqG4LwbTlRiQdPTnagaARmmvJPAJdus5Kn_prQpF-lZNQ7DKKZVBUKQlCh/exec";
+const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
+
+// Converts the chosen file to base64 text so it can be sent in the request
+const toBase64 = (file) =>
+  new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result.split(",")[1]);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(file);
+  });
 
 const CareerPage = () => {
   // --- Form state ---
@@ -10,9 +21,9 @@ const CareerPage = () => {
     email: "",
     phone: "",
     position: "",
-    resumeLink: "",
     message: "",
   });
+  const [resumeFile, setResumeFile] = useState(null);
   const [status, setStatus] = useState({ type: "", text: "" });
   const [sending, setSending] = useState(false);
 
@@ -22,37 +33,41 @@ const CareerPage = () => {
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
+  const handleFileChange = (e) => {
+    const file = e.target.files[0];
+    if (file && file.size > MAX_FILE_SIZE) {
+      alert("Your resume is larger than 5MB. Please choose a smaller file.");
+      e.target.value = "";
+      setResumeFile(null);
+      return;
+    }
+    setResumeFile(file || null);
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
-    const honey = e.target.elements._honey.value;
+    const form = e.target;
+    const honey = form.elements._honey.value;
     setSending(true);
     setStatus({ type: "", text: "" });
 
     try {
-      const response = await fetch(
-        `https://formsubmit.co/ajax/${ADMIN_EMAIL}`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Accept: "application/json",
+      // No custom headers: this avoids a CORS preflight that Apps Script rejects
+      const response = await fetch(SCRIPT_URL, {
+        method: "POST",
+        body: JSON.stringify({
+          ...formData,
+          honey,
+          file: {
+            name: resumeFile.name,
+            type: resumeFile.type,
+            data: await toBase64(resumeFile),
           },
-          body: JSON.stringify({
-            "Full Name": formData.fullname,
-            email: formData.email,
-            Phone: formData.phone,
-            Position: formData.position,
-            "Resume Link": formData.resumeLink,
-            Message: formData.message,
-            _subject: "New job application - PCPL website",
-            _template: "table",
-            _honey: honey,
-          }),
-          signal: AbortSignal.timeout(30000), // stop waiting after 30 seconds
-        },
-      );
+        }),
+        signal: AbortSignal.timeout(60000), // stop waiting after 60 seconds
+      });
       const result = await response.json();
-      if (!response.ok || String(result.success) !== "true") {
+      if (!response.ok || !result.success) {
         throw new Error(result.message);
       }
       setStatus({
@@ -64,9 +79,10 @@ const CareerPage = () => {
         email: "",
         phone: "",
         position: "",
-        resumeLink: "",
         message: "",
       });
+      setResumeFile(null);
+      form.reset(); // clears the file input
     } catch (error) {
       console.error("Submit failed:", error);
       setStatus({
@@ -226,27 +242,25 @@ const CareerPage = () => {
                   </select>
                 </div>
 
-                {/* Resume Link */}
+                {/* Resume Upload */}
                 <div>
                   <label
-                    htmlFor="resumeLink"
+                    htmlFor="resume"
                     className="block font-semibold text-gray-700 mb-1"
                   >
-                    Resume Drive Link <span className="text-orange-500">*</span>
+                    Upload Resume (PDF / DOC){" "}
+                    <span className="text-orange-500">*</span>
                   </label>
                   <input
-                    type="url"
-                    id="resumeLink"
-                    name="resumeLink"
-                    value={formData.resumeLink}
-                    onChange={handleInputChange}
-                    className="w-full px-4 py-3 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-orange-500"
-                    placeholder="https://drive.google.com/..."
+                    type="file"
+                    id="resume"
+                    accept=".pdf,.doc,.docx"
+                    onChange={handleFileChange}
+                    className="w-full border-2 border-dashed border-gray-300 rounded py-3 px-4 text-gray-500 cursor-pointer"
                     required
                   />
                   <small className="text-gray-400 text-xs">
-                    Upload your resume (DOC, DOCX or PDF) to Google Drive, set
-                    access to "Anyone with the link", and paste the link here.
+                    Accepted formats: PDF, DOC, DOCX (Max 5MB)
                   </small>
                 </div>
 
