@@ -1,5 +1,8 @@
 import React, { useState } from "react";
 
+// Applications are emailed to this address by FormSubmit
+const ADMIN_EMAIL = " parishishtconstruction@gmail.com";
+
 const CareerPage = () => {
   // --- Form state ---
   const [formData, setFormData] = useState({
@@ -7,10 +10,11 @@ const CareerPage = () => {
     email: "",
     phone: "",
     position: "",
+    resumeLink: "",
     message: "",
   });
-  const [resumeFile, setResumeFile] = useState(null);
-  const [fileName, setFileName] = useState("No file chosen");
+  const [status, setStatus] = useState({ type: "", text: "" });
+  const [sending, setSending] = useState(false);
 
   // --- Handlers ---
   const handleInputChange = (e) => {
@@ -18,23 +22,60 @@ const CareerPage = () => {
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleFileChange = (e) => {
-    const file = e.target.files[0];
-    if (file) {
-      setResumeFile(file);
-      setFileName(file.name);
-    } else {
-      setResumeFile(null);
-      setFileName("No file chosen");
-    }
-  };
-
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    // Here you would send the form data (including file) to your backend
-    console.log("Form data:", formData);
-    console.log("Resume file:", resumeFile);
-    alert("Application submitted! (This is a demo)");
+    const honey = e.target.elements._honey.value;
+    setSending(true);
+    setStatus({ type: "", text: "" });
+
+    try {
+      const response = await fetch(
+        `https://formsubmit.co/ajax/${ADMIN_EMAIL}`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Accept: "application/json",
+          },
+          body: JSON.stringify({
+            "Full Name": formData.fullname,
+            email: formData.email,
+            Phone: formData.phone,
+            Position: formData.position,
+            "Resume Link": formData.resumeLink,
+            Message: formData.message,
+            _subject: "New job application - PCPL website",
+            _template: "table",
+            _honey: honey,
+          }),
+          signal: AbortSignal.timeout(30000), // stop waiting after 30 seconds
+        },
+      );
+      const result = await response.json();
+      if (!response.ok || String(result.success) !== "true") {
+        throw new Error(result.message);
+      }
+      setStatus({
+        type: "success",
+        text: "Thank you! Your application has been submitted.",
+      });
+      setFormData({
+        fullname: "",
+        email: "",
+        phone: "",
+        position: "",
+        resumeLink: "",
+        message: "",
+      });
+    } catch (error) {
+      console.error("Submit failed:", error);
+      setStatus({
+        type: "error",
+        text: "Sorry, your application could not be sent. Please try again.",
+      });
+    } finally {
+      setSending(false);
+    }
   };
 
   return (
@@ -65,6 +106,15 @@ const CareerPage = () => {
               </p>
 
               <form onSubmit={handleSubmit} className="space-y-6">
+                {/* Spam trap: real visitors never see or fill this */}
+                <input
+                  type="text"
+                  name="_honey"
+                  style={{ display: "none" }}
+                  tabIndex="-1"
+                  autoComplete="off"
+                />
+
                 {/* Full Name */}
                 <div>
                   <label
@@ -176,36 +226,27 @@ const CareerPage = () => {
                   </select>
                 </div>
 
-                {/* Resume Upload */}
+                {/* Resume Link */}
                 <div>
                   <label
-                    htmlFor="resume"
+                    htmlFor="resumeLink"
                     className="block font-semibold text-gray-700 mb-1"
                   >
-                    Upload Resume (PDF / DOC){" "}
-                    <span className="text-orange-500">*</span>
+                    Resume Drive Link <span className="text-orange-500">*</span>
                   </label>
-                  <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
-                    <div className="relative flex-1 w-full">
-                      <div className="w-full border-2 border-dashed border-gray-300 rounded py-3 px-4 text-center text-gray-500 hover:bg-orange-50 transition cursor-pointer">
-                        <i className="fa fa-upload mr-2"></i> Choose File
-                      </div>
-                      <input
-                        type="file"
-                        id="resume"
-                        name="resume"
-                        accept=".pdf,.doc,.docx"
-                        onChange={handleFileChange}
-                        className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                        required
-                      />
-                    </div>
-                    <span className="text-sm text-gray-500 min-w-[120px]">
-                      {fileName}
-                    </span>
-                  </div>
+                  <input
+                    type="url"
+                    id="resumeLink"
+                    name="resumeLink"
+                    value={formData.resumeLink}
+                    onChange={handleInputChange}
+                    className="w-full px-4 py-3 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-orange-500"
+                    placeholder="https://drive.google.com/..."
+                    required
+                  />
                   <small className="text-gray-400 text-xs">
-                    Accepted formats: PDF, DOC, DOCX (Max 5MB)
+                    Upload your resume (DOC, DOCX or PDF) to Google Drive, set
+                    access to "Anyone with the link", and paste the link here.
                   </small>
                 </div>
 
@@ -228,14 +269,29 @@ const CareerPage = () => {
                   />
                 </div>
 
+                {/* Result message */}
+                {status.text && (
+                  <p
+                    role="status"
+                    className={`rounded p-4 text-center ${
+                      status.type === "success"
+                        ? "bg-green-50 text-green-700"
+                        : "bg-red-50 text-red-700"
+                    }`}
+                  >
+                    {status.text}
+                  </p>
+                )}
+
                 {/* Submit */}
                 <div className="text-center">
                   <button
                     type="submit"
-                    className="px-8 py-3 bg-orange-500 text-white font-semibold rounded hover:bg-orange-600 transition transform hover:-translate-y-0.5 shadow-md hover:shadow-lg"
+                    disabled={sending}
+                    className="px-8 py-3 bg-orange-500 text-white font-semibold rounded hover:bg-orange-600 transition transform hover:-translate-y-0.5 shadow-md hover:shadow-lg disabled:opacity-60"
                   >
-                    <i className="fa fa-paper-plane mr-2"></i> Submit
-                    Application
+                    <i className="fa fa-paper-plane mr-2"></i>{" "}
+                    {sending ? "Sending..." : "Submit Application"}
                   </button>
                 </div>
               </form>
