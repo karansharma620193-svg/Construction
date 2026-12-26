@@ -1,5 +1,9 @@
 import React, { useState } from "react";
 
+// Google Apps Script web app that emails the quote request
+const SCRIPT_URL =
+  "https://script.google.com/macros/s/AKfycbxvcKkjzV1KPnTuQHTLTH3YyCdDgt3FgHyCnqo-uRAsXySM2rnnkYW67rQvyZgBAKGGGA/exec";
+
 const Footer = () => {
   const [formData, setFormData] = useState({
     name: "",
@@ -12,9 +16,21 @@ const Footer = () => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    console.log("Form submitted:", formData);
+    try {
+      const response = await fetch(SCRIPT_URL, {
+        method: "POST",
+        body: JSON.stringify({ type: "quote", ...formData }),
+      });
+      const result = await response.json();
+      if (!result.success) throw new Error(result.message);
+      alert("Thank you! Your message has been sent.");
+      setFormData({ name: "", email: "", phone: "", message: "" });
+    } catch (error) {
+      console.error("Quote request failed:", error);
+      alert("Sorry, your message could not be sent. Please try again.");
+    }
   };
 
   const scrollToTop = () => {
