@@ -1,5 +1,9 @@
 import React, { useState } from "react";
 
+// Google Apps Script web app that emails the contact message
+const SCRIPT_URL =
+  "https://script.google.com/macros/s/AKfycbxvcKkjzV1KPnTuQHTLTH3YyCdDgt3FgHyCnqo-uRAsXySM2rnnkYW67rQvyZgBAKGGGA/exec";
+
 const ContactPage = () => {
   const [formData, setFormData] = useState({
     name: "",
@@ -13,16 +17,32 @@ const ContactPage = () => {
     setFormData((prev) => ({ ...prev, [e.target.name]: e.target.value }));
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setStatus("submitting");
 
-    // Simulate form submission
-    setTimeout(() => {
+    try {
+      const response = await fetch(SCRIPT_URL, {
+        method: "POST",
+        body: JSON.stringify({
+          type: "quote", // uses the same message handler as the footer form
+          name: formData.name,
+          email: formData.email,
+          message: `Subject: ${formData.subject || "-"}\n\n${formData.message}`,
+        }),
+        signal: AbortSignal.timeout(30000),
+      });
+      const result = await response.json();
+      if (!result.success) throw new Error(result.message);
+
       setStatus("success");
       setFormData({ name: "", email: "", subject: "", message: "" });
       setTimeout(() => setStatus("idle"), 4000);
-    }, 1500);
+    } catch (error) {
+      console.error("Contact form failed:", error);
+      setStatus("idle");
+      alert("Sorry, your message could not be sent. Please try again.");
+    }
   };
 
   return (
