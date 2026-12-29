@@ -98,6 +98,26 @@ const Navbar = () => {
                 />
               </svg>
             </a>
+
+            <a
+              href="https://www.parishishtconstruction.com/"
+              className="relative inline-flex items-center justify-center px-6 py-3 text-xs font-bold tracking-wide uppercase text-white rounded-lg bg-gradient-to-r from-orange-500 via-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 shadow-md shadow-orange-500/20 hover:shadow-lg hover:shadow-orange-500/35 transition-all duration-200 active:scale-95 group"
+            >
+              <span>Admin Login</span>
+              <svg
+                className="w-3.5 h-3.5 ml-2 transition-transform duration-200 group-hover:translate-x-1"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2.5}
+                  d="M14 5l7 7m0 0l-7 7m7-7H3"
+                />
+              </svg>
+            </a>
           </div>
 
           {/* Mobile Menu Button */}
@@ -170,6 +190,15 @@ const Navbar = () => {
               className="flex items-center justify-center w-full py-3 px-4 text-center text-xs font-bold uppercase tracking-wider text-white rounded-lg bg-gradient-to-r from-orange-500 to-orange-600 shadow-md shadow-orange-500/25 active:scale-95 transition-all"
             >
               Request a Quote
+            </a>
+          </div>
+          <div className="pt-3">
+            <a
+              href="https://accounting.parishishtconstruction.com/"
+              onClick={() => setIsOpen(false)}
+              className="flex items-center justify-center w-full py-3 px-4 text-center text-xs font-bold uppercase tracking-wider text-white rounded-lg bg-gradient-to-r from-orange-500 to-orange-600 shadow-md shadow-orange-500/25 active:scale-95 transition-all"
+            >
+              Admin Login
             </a>
           </div>
         </div>
