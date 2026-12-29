@@ -99,7 +99,7 @@ const Navbar = () => {
               </svg>
             </a>
 
-            <a
+            {/* <a
               href="https://accounting.parishishtconstruction.com/"
               className="relative inline-flex items-center justify-center px-6 py-3 text-xs font-bold tracking-wide uppercase text-white rounded-lg bg-gradient-to-r from-orange-500 via-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 shadow-md shadow-orange-500/20 hover:shadow-lg hover:shadow-orange-500/35 transition-all duration-200 active:scale-95 group"
             >
@@ -117,7 +117,7 @@ const Navbar = () => {
                   d="M14 5l7 7m0 0l-7 7m7-7H3"
                 />
               </svg>
-            </a>
+            </a> */}
           </div>
 
           {/* Mobile Menu Button */}
@@ -192,7 +192,7 @@ const Navbar = () => {
               Request a Quote
             </a>
           </div>
-          <div className="pt-3">
+          {/* <div className="pt-3">
             <a
               href="https://accounting.parishishtconstruction.com/"
               onClick={() => setIsOpen(false)}
@@ -200,7 +200,7 @@ const Navbar = () => {
             >
               Admin Login
             </a>
-          </div>
+          </div> */}
         </div>
       </div>
     </header>
